@@ -410,6 +410,14 @@
             });
         });
 
+        // Initial filter from the page URL (?q=...), for links to a build
+        const initialFilter = new URLSearchParams(location.search).get('q');
+        if (initialFilter) {
+            const input = document.getElementById('searchInput');
+            input.value = initialFilter;
+            input.dispatchEvent(new Event('input'));
+        }
+
     </script>
 </body>
 </html>
