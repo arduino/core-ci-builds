@@ -1,0 +1,49 @@
+{
+  "packages": [
+    {
+      "tools": [
+        {
+          "name": "zephyr-sketch-tool",
+          "version": "0.5.0",
+          "systems": [
+            {
+              "host": "aarch64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/zephyr-sketch-tool-0.5.0-aarch64-linux-gnu.tar.zst",
+              "archiveFileName": "zephyr-sketch-tool-0.5.0-aarch64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:3119dd1c03a5c228d580e7437d9eb6c2a824afef9f6f18a462291166c14dbdfe",
+              "size": "2407960"
+            },
+            {
+              "host": "arm64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/zephyr-sketch-tool-0.5.0-arm64-apple-darwin.tar.zst",
+              "archiveFileName": "zephyr-sketch-tool-0.5.0-arm64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:5637700c43fd0aaa195151aa9a424f7064707222e6a06473ebbf51b0b2858324",
+              "size": "2552159"
+            },
+            {
+              "host": "i686-mingw32",
+              "url": "https://downloads.arduino.cc/tools/zephyr-sketch-tool-0.5.0-i686-mingw32.tar.zst",
+              "archiveFileName": "zephyr-sketch-tool-0.5.0-i686-mingw32.tar.zst",
+              "checksum": "SHA-256:080e4d0085d32ee8cf142c661652533bdf364d3a3994cdfef053fe9f84c7e61a",
+              "size": "2747720"
+            },
+            {
+              "host": "x86_64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/zephyr-sketch-tool-0.5.0-x86_64-apple-darwin.tar.zst",
+              "archiveFileName": "zephyr-sketch-tool-0.5.0-x86_64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:582a4b7f3e41c0127fe9844e629cde011afaca037f1883360339c4de44246c4f",
+              "size": "2735056"
+            },
+            {
+              "host": "x86_64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/zephyr-sketch-tool-0.5.0-x86_64-linux-gnu.tar.zst",
+              "archiveFileName": "zephyr-sketch-tool-0.5.0-x86_64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:43ecce350abf457c5e283f4446d223d885c8013b1a453cbefa0c7521cc75f5e1",
+              "size": "2652124"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
