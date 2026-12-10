@@ -186,6 +186,30 @@ def collect_archives() -> dict:
     return archives
 
 
+def collect_failures() -> dict:
+    """Find the indexes whose build failed (<index name>.failed markers left by the workflow).
+
+    Returns {(owner, repo, branch): ["current" or "YYYYqN", ...]}, newest first.
+    """
+    failures: dict = {}
+    markers = {f.name[:-len(".failed")] for f in OUTPUT_DIR.glob("*.failed")}
+    for branch_dir in sorted(SNIPPETS_DIR.glob("*/*/*/")):
+        parts = branch_dir.relative_to(SNIPPETS_DIR).parts
+        if len(parts) != 3:
+            continue
+        owner, repo, branch = parts
+        base = get_index_name(owner, repo, branch)
+        failed = []
+        for marker in markers:
+            if marker == base:
+                failed.append("current")
+            elif re.fullmatch(re.escape(base) + r"_\d{4}q\d", marker):
+                failed.append(marker[len(base) + 1:])
+        if failed:
+            failures[(owner, repo, branch)] = sorted(failed, reverse=True)
+    return failures
+
+
 def current_quarter(ts: str) -> str:
     """Return the 'YYYYqN' quarter label for an ISO8601 timestamp."""
     return f"{ts[:4]}q{(int(ts[5:7]) - 1) // 3 + 1}"
@@ -473,11 +497,31 @@ def commit_summary(pr: dict, message: str, owner: str, repo: str) -> str:
     return html.escape(first_line)
 
 
-def build_table_html(data: dict, prod: dict, url_prefix: str, commit_data: dict = {}, gh_repo: str = "") -> str:
+def build_failed_html(failures: dict) -> str:
+    """Render a row for each branch with failed index builds."""
+    html_output = ""
+    for (owner, repo, branch), indexes in failures.items():
+        what = html.escape(", ".join(indexes))
+        html_output += f"""
+        <details class="file-item failed-item">
+            <summary class="grid-row summary-row">
+                <span class="activity-cell">⚠️</span>
+                <span><span class="file-title">{owner}/{repo}<br>&nbsp;@ {branch}</span> <span class="badge badge-failed">build failed</span></span>
+                <span>index build failed ({what})</span>
+                <span></span>
+            </summary>
+        </details>
+"""
+    return html_output
+
+
+def build_table_html(data: dict, prod: dict, url_prefix: str, commit_data: dict = {}, gh_repo: str = "",
+                     failures: dict = {}) -> str:
     """Render all table entries as file-item blocks."""
     html_output = ""
     for key, index in data.items():
         html_output += build_inner_html(index, key, url_prefix, commit_data, gh_repo)
+    html_output += build_failed_html(failures)
     html_output += build_inner_html(prod, "", url_prefix, commit_data, gh_repo)
     return html_output
 
@@ -629,13 +673,15 @@ if __name__ == "__main__":
     prod = collect_prod_entry()
     data = collect_ci_entries(public=set(prod['srcfiles']))
     archives = collect_archives()
+    failures = collect_failures()
     generated_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     token = args.github_token or os.environ.get("GITHUB_TOKEN", "")
     refs = collect_commit_refs(data)
     commit_data = query_commit_data(refs, token)
 
-    dynamic_content = build_table_html(data, prod, url_prefix, commit_data, gh_repo=args.owner_repo or "")
+    dynamic_content = build_table_html(data, prod, url_prefix, commit_data, gh_repo=args.owner_repo or "",
+                                     failures=failures)
     archive_content = build_archive_html(archives, data, url_prefix, current_quarter(generated_at))
 
     template_path = Path(__file__).with_suffix(".template.html")

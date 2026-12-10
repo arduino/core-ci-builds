@@ -160,6 +160,7 @@ jobs:
             if ! (cd package_index && scripts/meld.py --ref-index prod.json "../pages/package_${name}_index.json" "${name}/"); then
               echo "::warning::Failed to generate index for ${name}, skipping it"
               rm -f pages/package_${name}_index.json*
+              touch "pages/${name}.failed" # tells the HTML index about it
               echo "HAD_INDEX_ERROR=true" >> "$GITHUB_ENV"
             fi
           }
@@ -214,7 +215,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 .github/scripts/generate-html-index.py --owner-repo ${{ github.repository }}
-          rm pages/*.srcmap # not needed in the published folder
+          rm -f pages/*.srcmap pages/*.failed # not needed in the published folder
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5

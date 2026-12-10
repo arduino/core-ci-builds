@@ -54,9 +54,11 @@
 	.badge-branch { color: #664d03; background-color: #fff3cd; border: 1px solid #ffecb5; }
 	.badge-platform { color: #0f5132; background-color: #d1e7dd; /* Light green */ border: 1px solid #badbcc; }
 	.badge-tool { color: #2862c8; background-color: #dfefff; /* Light blue */ border: 1px solid #b6d4fe; }
+	.badge-failed  { color: #842029; background-color: #f8d7da; border: 1px solid #f5c2c7; }
 	.badge-public  { color: #41464b; background-color: #e2e3e5; border: 1px solid #d3d6d8; }
 	.badge-tag       { color: #1a7f37; background-color: #dafbe1; border: 1px solid #aceebb; }
 	.badge-more      { color: #6c757d; background-color: #f8f9fa; border: 1px solid #dee2e6; font-size: 0.8em; }
+        .failed-item > .summary-row { color: #842029; }
         .public-item { display: none; }
         .public-item, .public-item > .sub-group > .grid-row { color: #808080; }
         #emptyMessage { display: none; padding: 20px; text-align: center; color: #adb5bd; font-style: italic; }
@@ -362,6 +364,10 @@
                     sub.open = anyVisible && !headerMatches;
                 });
 
+                if (!item.querySelector('.sub-group')) { // e.g. a failed build: match its own row
+                    const rowText = item.querySelector('.summary-row').textContent.toLowerCase();
+                    itemHasVisible = searchWords.every(w => rowText.includes(w));
+                }
                 item.style.display = itemHasVisible ? 'block' : 'none';
                 if (itemHasVisible) item.open = true;
             });
