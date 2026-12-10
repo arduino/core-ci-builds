@@ -118,6 +118,11 @@ jobs:
           # When tagging a release (max_ver == 1.1.0), the public index is not
           # updated yet, so the tools of 1.1.0 itself are included as well.
           #
+          # Branches other than main also get the tools main published for the
+          # same range (evaluated on main's own version dirs and tags), since
+          # they are often rebased on main and depend on them. The branch's own
+          # tools take precedence on a same-name clash.
+          #
           # Only tags and version dirs up to <max_ver> are considered, so
           # archive indexes get the same tools a current index had back then.
           build_index() {
@@ -147,6 +152,8 @@ jobs:
               done)
             fi
 
+            # main's tools first, so the branch's own tools win on a clash
+            copy_main_tools "$branch_dir" "$min_ver" "$max_ver" "${out_dir}/tools"
             copy_tools "$branch_dir" "$min_ver" "$max_ver" "${out_dir}/tools"
 
             # Generate the final index, flag errors

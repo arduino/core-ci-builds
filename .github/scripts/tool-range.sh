@@ -32,11 +32,27 @@ copy_tools() {
   fi
   echo "Including tools from ${branch_dir} version dirs in (${lower:-none}, ${max_ver}]"
 
-  versions=$(cd "$branch_dir" && ls -Ad */ 2>/dev/null | tr -d '/')
+  versions=$(cd "$branch_dir" && ls -Ad */ 2>/dev/null | tr -d '/') || versions=""
   for ver in ${versions}; do
     version_gt "$ver" "$max_ver" && continue
     [ -n "$lower" ] && ! version_gt "$ver" "$lower" && continue
     version_dir="${branch_dir}${ver}/"
     cp "${version_dir}tools/"*.json "${out_tools}/" 2>/dev/null || true
   done
+}
+
+# copy_main_tools <branch_dir> <min_ver> <max_ver> <out_tools_dir>
+#
+# Feature branches are rebased on main and may depend on tools only main
+# published. Copies those from the sibling main/ dir of the same owner/repo,
+# using the same range rule as copy_tools, evaluated on main's own version
+# dirs and tags. Call it before copy_tools for the branch itself, so the
+# branch's own tool wins on a same-name clash. No-op for main itself or when
+# there is no main dir.
+copy_main_tools() {
+  local branch_dir=$1 min_ver=$2 max_ver=$3 out_tools=$4
+  local main_dir
+  main_dir="$(dirname "${branch_dir%/}")/main/"
+  [ "$(basename "${branch_dir%/}")" != "main" ] && [ -d "$main_dir" ] || return 0
+  copy_tools "$main_dir" "$min_ver" "$max_ver" "$out_tools"
 }
