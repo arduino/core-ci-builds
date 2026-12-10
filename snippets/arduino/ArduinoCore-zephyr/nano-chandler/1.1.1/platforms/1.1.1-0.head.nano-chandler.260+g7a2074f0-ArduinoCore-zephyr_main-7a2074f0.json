@@ -9,8 +9,8 @@
           "category": "Arduino",
           "url": "https://downloads.arduino.cc/cores/zephyr/ArduinoCore-zephyr_main-7a2074f0.tar.zst",
           "archiveFileName": "ArduinoCore-zephyr_main-7a2074f0.tar.zst",
-          "checksum": "SHA-256:51d1927b678f9287de8cd1ad1e7cc0ef9ae80296df7e565bcfe468e62f7fe14d",
-          "size": "40081105",
+          "checksum": "SHA-256:c31b75477a83112d36728f4d4356b396214e2f8b6cfbc4edaf76f2c0373876e7",
+          "size": "40106760",
           "help": {
             "online": "https://www.arduino.cc/en/Reference/HomePage"
           },
