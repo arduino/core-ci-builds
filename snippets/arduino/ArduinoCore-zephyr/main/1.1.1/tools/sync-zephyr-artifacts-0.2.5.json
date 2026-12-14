@@ -1,0 +1,49 @@
+{
+  "packages": [
+    {
+      "tools": [
+        {
+          "name": "sync-zephyr-artifacts",
+          "version": "0.2.5",
+          "systems": [
+            {
+              "host": "aarch64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/sync-zephyr-artifacts-0.2.5-aarch64-linux-gnu.tar.zst",
+              "archiveFileName": "sync-zephyr-artifacts-0.2.5-aarch64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:7eec620a23bdf2d065026dcf1097ba120b370b11dd565af3c50a1d860aa05825",
+              "size": "4836090"
+            },
+            {
+              "host": "arm64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/sync-zephyr-artifacts-0.2.5-arm64-apple-darwin.tar.zst",
+              "archiveFileName": "sync-zephyr-artifacts-0.2.5-arm64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:825fe4b80cd06911a866e655806e972314ca8c6f7b4d0466e8d1f4a6420bb19d",
+              "size": "5010648"
+            },
+            {
+              "host": "i686-mingw32",
+              "url": "https://downloads.arduino.cc/tools/sync-zephyr-artifacts-0.2.5-i686-mingw32.tar.zst",
+              "archiveFileName": "sync-zephyr-artifacts-0.2.5-i686-mingw32.tar.zst",
+              "checksum": "SHA-256:7fd12da74a4eee17070d108a254dab6b02d14a5aee82b74adee99e6d21fd9b5a",
+              "size": "5258026"
+            },
+            {
+              "host": "x86_64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/sync-zephyr-artifacts-0.2.5-x86_64-apple-darwin.tar.zst",
+              "archiveFileName": "sync-zephyr-artifacts-0.2.5-x86_64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:8d62b87e882c759ab28dc602d54af14d2d17ecbab7eafd9632fea013363e61e0",
+              "size": "5380924"
+            },
+            {
+              "host": "x86_64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/sync-zephyr-artifacts-0.2.5-x86_64-linux-gnu.tar.zst",
+              "archiveFileName": "sync-zephyr-artifacts-0.2.5-x86_64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:a51f2b298583c74ced4a4109308cda5892f4f92e61b0591d2f9df6fa13c7db0f",
+              "size": "5357592"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
