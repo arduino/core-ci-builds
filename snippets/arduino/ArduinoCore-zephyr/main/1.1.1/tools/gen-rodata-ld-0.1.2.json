@@ -1,0 +1,49 @@
+{
+  "packages": [
+    {
+      "tools": [
+        {
+          "name": "gen-rodata-ld",
+          "version": "0.1.2",
+          "systems": [
+            {
+              "host": "aarch64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/gen-rodata-ld-0.1.2-aarch64-linux-gnu.tar.zst",
+              "archiveFileName": "gen-rodata-ld-0.1.2-aarch64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:6b3f9da8f79b97411f0710c7ca09e98062cd1126787ba48bc2bd151f5f80887a",
+              "size": "1511290"
+            },
+            {
+              "host": "arm64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/gen-rodata-ld-0.1.2-arm64-apple-darwin.tar.zst",
+              "archiveFileName": "gen-rodata-ld-0.1.2-arm64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:bad524c3b8ca08f7bd60bd14906c80692456c83b1378cc3983dab19fb6e42148",
+              "size": "1616308"
+            },
+            {
+              "host": "i686-mingw32",
+              "url": "https://downloads.arduino.cc/tools/gen-rodata-ld-0.1.2-i686-mingw32.tar.zst",
+              "archiveFileName": "gen-rodata-ld-0.1.2-i686-mingw32.tar.zst",
+              "checksum": "SHA-256:f853a43c6a73edf3e1f64ff6299d233ded2a3e452557692c738abfb6a5c4524b",
+              "size": "1629991"
+            },
+            {
+              "host": "x86_64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/gen-rodata-ld-0.1.2-x86_64-apple-darwin.tar.zst",
+              "archiveFileName": "gen-rodata-ld-0.1.2-x86_64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:9b87c653c7b179e3cc6a09aff5ff9c5a253b9755bdf2ba2974e785db7c3e2e17",
+              "size": "1726160"
+            },
+            {
+              "host": "x86_64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/gen-rodata-ld-0.1.2-x86_64-linux-gnu.tar.zst",
+              "archiveFileName": "gen-rodata-ld-0.1.2-x86_64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:a41abfc703653498ba25475194d0b654885c151876eb0104ecb58cd7e7c1eb58",
+              "size": "1650875"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
