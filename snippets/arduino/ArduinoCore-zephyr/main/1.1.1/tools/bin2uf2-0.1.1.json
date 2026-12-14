@@ -1,0 +1,49 @@
+{
+  "packages": [
+    {
+      "tools": [
+        {
+          "name": "bin2uf2",
+          "version": "0.1.1",
+          "systems": [
+            {
+              "host": "aarch64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/bin2uf2-0.1.1-aarch64-linux-gnu.tar.zst",
+              "archiveFileName": "bin2uf2-0.1.1-aarch64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:ca53043e6323b2b6e27d45be9996765afcda47148ecb82ba9c8d5c686cd10bfe",
+              "size": "1315841"
+            },
+            {
+              "host": "arm64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/bin2uf2-0.1.1-arm64-apple-darwin.tar.zst",
+              "archiveFileName": "bin2uf2-0.1.1-arm64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:e428e34cc363ce27bb4f5f55ce309e0a474cd155fe1b8bd2cd2454c3cfde2edd",
+              "size": "1437041"
+            },
+            {
+              "host": "i686-mingw32",
+              "url": "https://downloads.arduino.cc/tools/bin2uf2-0.1.1-i686-mingw32.tar.zst",
+              "archiveFileName": "bin2uf2-0.1.1-i686-mingw32.tar.zst",
+              "checksum": "SHA-256:0d9af38c902c20fb87822f4a8d38df5f7a0f6b7eeaec6d7aef83c5e90ddf71f7",
+              "size": "1444635"
+            },
+            {
+              "host": "x86_64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/bin2uf2-0.1.1-x86_64-apple-darwin.tar.zst",
+              "archiveFileName": "bin2uf2-0.1.1-x86_64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:1de0fb1ab54404f0f5b7fe0d606ffa7ac2386406a76ddd2eeb0a5c68a15cb5ce",
+              "size": "1529357"
+            },
+            {
+              "host": "x86_64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/bin2uf2-0.1.1-x86_64-linux-gnu.tar.zst",
+              "archiveFileName": "bin2uf2-0.1.1-x86_64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:c956f6756a0913b61e36a1e0cbd6dbbb5119eece2e81f5e688acb97ddc0e6cd6",
+              "size": "1433575"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
