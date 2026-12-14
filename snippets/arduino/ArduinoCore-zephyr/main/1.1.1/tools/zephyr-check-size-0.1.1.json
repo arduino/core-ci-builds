@@ -1,0 +1,49 @@
+{
+  "packages": [
+    {
+      "tools": [
+        {
+          "name": "zephyr-check-size",
+          "version": "0.1.1",
+          "systems": [
+            {
+              "host": "aarch64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/zephyr-check-size-0.1.1-aarch64-linux-gnu.tar.zst",
+              "archiveFileName": "zephyr-check-size-0.1.1-aarch64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:045b225f62a2f85da5805c597b42ddbfccf4aec167e267b0c3851ffe8c604c1a",
+              "size": "1566536"
+            },
+            {
+              "host": "arm64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/zephyr-check-size-0.1.1-arm64-apple-darwin.tar.zst",
+              "archiveFileName": "zephyr-check-size-0.1.1-arm64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:6de609b6914dcda7da5b020f0b563eb6ff00d9beda7b241c4b615eafeb952a2c",
+              "size": "1611283"
+            },
+            {
+              "host": "i686-mingw32",
+              "url": "https://downloads.arduino.cc/tools/zephyr-check-size-0.1.1-i686-mingw32.tar.zst",
+              "archiveFileName": "zephyr-check-size-0.1.1-i686-mingw32.tar.zst",
+              "checksum": "SHA-256:eaee418aead5f4b097fb72aea64eeebd2cdc55fc42aaa766f1c0c447eea27b87",
+              "size": "1700308"
+            },
+            {
+              "host": "x86_64-apple-darwin",
+              "url": "https://downloads.arduino.cc/tools/zephyr-check-size-0.1.1-x86_64-apple-darwin.tar.zst",
+              "archiveFileName": "zephyr-check-size-0.1.1-x86_64-apple-darwin.tar.zst",
+              "checksum": "SHA-256:e20d7823e227aeaeb5e7bb282ce76e745bd7da02c65a07c3e4814dbac2207fc5",
+              "size": "1718393"
+            },
+            {
+              "host": "x86_64-linux-gnu",
+              "url": "https://downloads.arduino.cc/tools/zephyr-check-size-0.1.1-x86_64-linux-gnu.tar.zst",
+              "archiveFileName": "zephyr-check-size-0.1.1-x86_64-linux-gnu.tar.zst",
+              "checksum": "SHA-256:16f9ae04aceda68c095f6759aa27dcbad004a872b8c9ddbdb8a60faa5b5b0ce1",
+              "size": "1709847"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
