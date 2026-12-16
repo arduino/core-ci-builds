@@ -186,10 +186,13 @@ jobs:
         run: |
           BRANCH_DIR="snippets/${SOURCE_REPO}/${SOURCE_BRANCH}"
           VERSION_DIR="${BRANCH_DIR}/${VERSION_SHORT}"
+          # meaningful changes to the per-branch files, for the commit message
+          BRANCH_STATE="$RUNNER_TEMP/branch_state"
           git config user.name  "Arduinobot"
           git config user.email "bot@arduino.cc"
 
           write_snippets() {
+            : > "$BRANCH_STATE"
             while IFS= read -r -d '' filepath; do
               relpath="${filepath#"$SNIPPETS"/}"
               dir=$(dirname "$relpath")
@@ -201,7 +204,7 @@ jobs:
                 # merge-tool-fingerprints.py).
                 mkdir -p "$BRANCH_DIR"
                 python3 .github/scripts/merge-tool-fingerprints.py --ref-type "$REF_TYPE" \
-                  "${BRANCH_DIR}/tool-fingerprints.json" "$filepath"
+                  --summary "$BRANCH_STATE" "${BRANCH_DIR}/tool-fingerprints.json" "$filepath"
                 echo "Merged $relpath into ${BRANCH_DIR}/tool-fingerprints.json"
                 continue
               elif [ "$dir" == "tools" ] ; then
@@ -221,6 +224,7 @@ jobs:
             if [ "$VERSION_SHORT" == "$VERSION" ]; then
               mkdir -p "$BRANCH_DIR"
               echo "$VERSION_SHORT" >> "${BRANCH_DIR}/tagged-versions"
+              echo "released ${VERSION_SHORT}" >> "$BRANCH_STATE"
               echo "Recorded full release ${VERSION_SHORT} in tagged-versions"
             fi
           }
@@ -237,20 +241,29 @@ jobs:
               exit 0
             fi
 
-            ADDED=$(git diff --cached --name-only --diff-filter=AM)
-            DELETED=$(git diff --cached --name-only --diff-filter=DM)
+            # Only snippets count as stored or replaced: the per-branch files
+            # change on every release or upload, and are summarized instead.
+            ADDED=$(git diff --cached --name-only --diff-filter=AM -- "$VERSION_DIR")
+            DELETED=$(git diff --cached --name-only --diff-filter=DM -- "$VERSION_DIR")
 
             FORCE=""
             [ -n "$DELETED" ] && FORCE="force-push "
             COMMIT_MSG="$RUNNER_TEMP/commit_msg"
             echo "ci: ${SOURCE_REPO}@${SOURCE_BRANCH} (${FORCE}${VERSION})" > "$COMMIT_MSG"
-            echo >> "$COMMIT_MSG"
-            echo "Snippets stored:" >> "$COMMIT_MSG"
-            echo "$ADDED" | sed 's/^/  - /' >> "$COMMIT_MSG"
+            if [ -n "$ADDED" ]; then
+              echo >> "$COMMIT_MSG"
+              echo "Snippets stored:" >> "$COMMIT_MSG"
+              echo "$ADDED" | sed 's/^/  - /' >> "$COMMIT_MSG"
+            fi
             if [ -n "$DELETED" ]; then
               echo >> "$COMMIT_MSG"
               echo "Replaced files:" >> "$COMMIT_MSG"
               echo "$DELETED" | sed 's/^/  - /' >> "$COMMIT_MSG"
+            fi
+            if [ -s "$BRANCH_STATE" ]; then
+              echo >> "$COMMIT_MSG"
+              echo "Branch state:" >> "$COMMIT_MSG"
+              sed 's/^/  - /' "$BRANCH_STATE" >> "$COMMIT_MSG"
             fi
             git commit -q -F "$COMMIT_MSG"
 

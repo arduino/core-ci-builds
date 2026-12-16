@@ -26,9 +26,16 @@
 #
 # Only X.Y.Z versions are considered.
 #
-# Usage: merge-tool-fingerprints.py --ref-type {branch,tag} <state> <payload>
+# With --summary, one line per meaningful change is appended to <file>: new
+# tags, tools becoming stale or up to date, added and removed tools. Changes
+# that do not affect any tool's status (push time, a new fingerprint for a
+# tool already needing a tag) are not reported.
+#
+# Usage: merge-tool-fingerprints.py --ref-type {branch,tag} [--summary <file>]
+#                                   <state> <payload>
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -51,6 +58,27 @@ def merge_tagged(entry, new, allow_equal):
     if old_ver is None or new_ver > old_ver or (allow_equal and new_ver == old_ver):
         for k in TAGGED:
             entry[k] = new[k]
+
+
+def needs_tag(entry):
+    return entry.get("tagged-fingerprint") != entry["fingerprint"]
+
+
+def summarize(old, new):
+    old_tools, new_tools = old.get("tools", {}), new.get("tools", {})
+    lines = []
+    for name in sorted(set(old_tools) | set(new_tools)):
+        o, n = old_tools.get(name, {}), new_tools.get(name, {})
+        if "fingerprint" in n and "fingerprint" not in o:
+            lines.append(f"{name}: added" + (", needs a tag" if needs_tag(n) else ""))
+        elif "fingerprint" in o and "fingerprint" not in n:
+            lines.append(f"{name}: removed")
+        if n.get("tagged-version") and (n.get("tagged-version"), n.get("tagged-fingerprint")) != \
+                (o.get("tagged-version"), o.get("tagged-fingerprint")):
+            lines.append(f"{name}: tagged {n['tagged-version']}")
+        if "fingerprint" in o and "fingerprint" in n and needs_tag(o) != needs_tag(n):
+            lines.append(f"{name}: " + ("needs a tag" if needs_tag(n) else "up to date"))
+    return lines
 
 
 def merge(state, payload, ref_type):
@@ -84,6 +112,7 @@ def merge(state, payload, ref_type):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--ref-type", choices=("branch", "tag"), required=True)
+    p.add_argument("--summary", help="file to append the summary of changes to")
     p.add_argument("state")
     p.add_argument("payload")
     args = p.parse_args()
@@ -97,6 +126,7 @@ def main():
         with open(args.state) as f:
             state = json.load(f)
 
+    old = copy.deepcopy(state)
     try:
         merge(state, payload, args.ref_type)
     except ValueError as e:
@@ -105,6 +135,11 @@ def main():
     with open(args.state, "w") as f:
         json.dump(state, f, indent=2, sort_keys=True)
         f.write("\n")
+
+    if args.summary:
+        with open(args.summary, "a") as f:
+            for line in summarize(old, state):
+                print(line, file=f)
 
 
 if __name__ == "__main__":
