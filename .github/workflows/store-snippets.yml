@@ -170,78 +170,82 @@ jobs:
           VERSION_SHORT=$(echo "$VERSION" | sed 's/^\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/')
           echo "VERSION_SHORT=$VERSION_SHORT" >> $GITHUB_ENV
 
-      - name: Write snippet files
+      # Write the snippets and commit them in one step, so that a failed push
+      # can be retried by re-applying everything on a fresh checkout: a rebase
+      # would conflict on files shared by concurrent runs (e.g. tagged-versions).
+      - name: Write, commit and push (with retry)
         env:
+          SNIPPETS: /tmp/snippets
           VERSION: ${{ inputs.version }}
           SOURCE_REPO: ${{ steps.verify-oidc.outputs.source_repo }}
           SOURCE_BRANCH: ${{ steps.verify-oidc.outputs.source_branch }}
         run: |
-          VERSION_DIR="snippets/${SOURCE_REPO}/${SOURCE_BRANCH}/${VERSION_SHORT}"
-
-          while IFS= read -r -d '' filepath; do
-            relpath="${filepath#/tmp/snippets/}"
-            dir=$(dirname "$relpath")
-            base=$(basename "$relpath")
-
-            if [ "$dir" == "tools" ] ; then
-              # Tools snippets do not share the core version, so avoid appending the version to the filename.
-              target="${VERSION_DIR}/${dir}/${base}"
-            else
-              # Platforms and metadata snippets are versioned with the core version, so append the version to the filename.
-              target="${VERSION_DIR}/${dir}/${VERSION}-${base}"
-            fi
-
-            mkdir -p "$(dirname "$target")"
-            jq '.' "$filepath" > "$target"
-            echo "Wrote $target"
-          done < <(find /tmp/snippets -name "*.json" -type f -print0)
-
-      - name: Record full release version
-        if: ${{ env.VERSION_SHORT == inputs.version }}
-        env:
-          SOURCE_REPO: ${{ steps.verify-oidc.outputs.source_repo }}
-          SOURCE_BRANCH: ${{ steps.verify-oidc.outputs.source_branch }}
-        run: |
-          TAG_FILE="snippets/${SOURCE_REPO}/${SOURCE_BRANCH}/tagged-versions"
-          mkdir -p "$(dirname "$TAG_FILE")"
-          echo "$VERSION_SHORT" >> "$TAG_FILE"
-          echo "Recorded full release ${VERSION_SHORT} in tagged-versions"
-
-      - name: Commit and push (with retry)
-        env:
-          SOURCE_REPO: ${{ steps.verify-oidc.outputs.source_repo }}
-          SOURCE_BRANCH: ${{ steps.verify-oidc.outputs.source_branch }}
-          VERSION: ${{ inputs.version }}
-        run: |
+          BRANCH_DIR="snippets/${SOURCE_REPO}/${SOURCE_BRANCH}"
+          VERSION_DIR="${BRANCH_DIR}/${VERSION_SHORT}"
           git config user.name  "Arduinobot"
           git config user.email "bot@arduino.cc"
-          git add snippets/
 
-          if git diff --cached --quiet; then
-            echo "Nothing to commit"
-            exit 0
-          fi
+          write_snippets() {
+            while IFS= read -r -d '' filepath; do
+              relpath="${filepath#"$SNIPPETS"/}"
+              dir=$(dirname "$relpath")
+              base=$(basename "$relpath")
 
-          ADDED=$(git diff --cached --name-only --diff-filter=AM)
-          DELETED=$(git diff --cached --name-only --diff-filter=DM)
+              if [ "$dir" == "tools" ] ; then
+                # Tools snippets do not share the core version, so avoid appending the version to the filename.
+                target="${VERSION_DIR}/${dir}/${base}"
+              else
+                # Platforms and metadata snippets are versioned with the core version, so append the version to the filename.
+                target="${VERSION_DIR}/${dir}/${VERSION}-${base}"
+              fi
 
-          [ -n "$DELETED" ] && FORCE="force-push "
-          echo "ci: ${SOURCE_REPO}@${SOURCE_BRANCH} (${FORCE}${VERSION})" > COMMIT_MSG
-          echo >> COMMIT_MSG
-          echo "Snippets stored:" >> COMMIT_MSG
-          echo "$ADDED" | sed 's/^/  - /' >> COMMIT_MSG
-          if [ -n "$DELETED" ]; then
-            echo >> COMMIT_MSG
-            echo "Replaced files:" >> COMMIT_MSG
-            echo "$DELETED" | sed 's/^/  - /' >> COMMIT_MSG
-          fi
-          git commit -F COMMIT_MSG
+              mkdir -p "$(dirname "$target")"
+              jq '.' "$filepath" > "$target"
+              echo "Wrote $target"
+            done < <(find "$SNIPPETS" -name "*.json" -type f -print0)
+
+            # Record full releases
+            if [ "$VERSION_SHORT" == "$VERSION" ]; then
+              mkdir -p "$BRANCH_DIR"
+              echo "$VERSION_SHORT" >> "${BRANCH_DIR}/tagged-versions"
+              echo "Recorded full release ${VERSION_SHORT} in tagged-versions"
+            fi
+          }
 
           for attempt in 1 2 3 4 5; do
-            if git push; then
-              echo "Push succeeded on attempt $attempt"
-              break
+            [ "$attempt" -gt 1 ] && sleep $((attempt * 2))
+            git fetch -q origin main || { echo "Fetch failed (attempt $attempt)"; continue; }
+            git reset -q --hard origin/main
+
+            write_snippets
+            git add snippets/
+            if git diff --cached --quiet; then
+              echo "Nothing to commit"
+              exit 0
             fi
-            echo "Push failed (attempt $attempt), rebasing and retrying..."
-            git pull --rebase
+
+            ADDED=$(git diff --cached --name-only --diff-filter=AM)
+            DELETED=$(git diff --cached --name-only --diff-filter=DM)
+
+            FORCE=""
+            [ -n "$DELETED" ] && FORCE="force-push "
+            COMMIT_MSG="$RUNNER_TEMP/commit_msg"
+            echo "ci: ${SOURCE_REPO}@${SOURCE_BRANCH} (${FORCE}${VERSION})" > "$COMMIT_MSG"
+            echo >> "$COMMIT_MSG"
+            echo "Snippets stored:" >> "$COMMIT_MSG"
+            echo "$ADDED" | sed 's/^/  - /' >> "$COMMIT_MSG"
+            if [ -n "$DELETED" ]; then
+              echo >> "$COMMIT_MSG"
+              echo "Replaced files:" >> "$COMMIT_MSG"
+              echo "$DELETED" | sed 's/^/  - /' >> "$COMMIT_MSG"
+            fi
+            git commit -q -F "$COMMIT_MSG"
+
+            if git push -q origin HEAD:main; then
+              echo "Push succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "Push failed (attempt $attempt), retrying on a fresh checkout..."
           done
+          echo "::error::Could not push the snippets after 5 attempts"
+          exit 1
