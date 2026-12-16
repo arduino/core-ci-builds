@@ -33,9 +33,9 @@ def badge(state):
     stale = sorted(n for n, e in current.items()
                    if e.get("tagged-fingerprint") != e["fingerprint"])
     if stale:
-        message, color = ", ".join(stale), "red"
+        message, color = ", ".join(stale), "important"
     else:
-        message, color = "up to date", "brightgreen"
+        message, color = "up to date", "success"
     return {"schemaVersion": 1, "label": "tools", "message": message, "color": color}
 
 
