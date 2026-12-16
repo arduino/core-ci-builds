@@ -104,12 +104,14 @@ jobs:
 
           if ref.startswith('refs/heads/'):
               branch = ref.removeprefix('refs/heads/')
+              ref_type = 'branch'
           elif ref.startswith('refs/tags/'):
               base_branch = os.environ.get('BASE_BRANCH', '').strip()
               if not base_branch:
                   print('::error::base_branch input is required when triggering from a tag ref', file=sys.stderr)
                   sys.exit(1)
               branch = base_branch
+              ref_type = 'tag'
               print(f'Tag ref {ref!r} mapped to branch {branch!r} via base_branch input')
           else:
               print(f'::error::Unrecognised ref format {ref!r}', file=sys.stderr)
@@ -118,6 +120,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
               print(f'source_repo={repo}', file=f)
               print(f'source_branch={branch}', file=f)
+              print(f'source_ref_type={ref_type}', file=f)
 
           print(f'Verified source: {repo}@{branch}')
           EOF
@@ -179,6 +182,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           SOURCE_REPO: ${{ steps.verify-oidc.outputs.source_repo }}
           SOURCE_BRANCH: ${{ steps.verify-oidc.outputs.source_branch }}
+          REF_TYPE: ${{ steps.verify-oidc.outputs.source_ref_type }}
         run: |
           BRANCH_DIR="snippets/${SOURCE_REPO}/${SOURCE_BRANCH}"
           VERSION_DIR="${BRANCH_DIR}/${VERSION_SHORT}"
@@ -191,7 +195,16 @@ jobs:
               dir=$(dirname "$relpath")
               base=$(basename "$relpath")
 
-              if [ "$dir" == "tools" ] ; then
+              if [ "$relpath" == "metadata/tool-fingerprints.json" ] ; then
+                # Not a snippet: merged into the per-branch tool fingerprints
+                # state, with rules depending on the verified ref type (see
+                # merge-tool-fingerprints.py).
+                mkdir -p "$BRANCH_DIR"
+                python3 .github/scripts/merge-tool-fingerprints.py --ref-type "$REF_TYPE" \
+                  "${BRANCH_DIR}/tool-fingerprints.json" "$filepath"
+                echo "Merged $relpath into ${BRANCH_DIR}/tool-fingerprints.json"
+                continue
+              elif [ "$dir" == "tools" ] ; then
                 # Tools snippets do not share the core version, so avoid appending the version to the filename.
                 target="${VERSION_DIR}/${dir}/${base}"
               else
