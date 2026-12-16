@@ -17,6 +17,7 @@ snippets/
     {repo}/
       {branch}/
         tagged-versions               ← list of released version_shorts (one per line)
+        tool-fingerprints.json        ← tool tag tracking state (see "Tool tag badges")
         {version_short}/              ← e.g. 1.2.3
           platforms/
             {version}-<snippet>.json  ← e.g. 1.2.3-rc1-build-info.json
@@ -72,6 +73,30 @@ Each version directory is dated by the last commit touching any of its files, an
 - **Quarterly archives** (`package_{owner}_{repo}_{branch}_ci_{YYYY}q{N}_index.json`): every version directory is also included in the archive of the quarter it was last modified in. Archives are listed in a separate section of the page.
 
 Tool selection for an archive follows the rules above, evaluated as of the highest version directory in that archive.
+
+## Tool tag badges
+
+Satellites that release tools with their own tags can get a badge telling which tools have changes not covered by a release tag. They add `metadata/tool-fingerprints.json` to their snippets, with a fingerprint of each tool's inputs (a hash that changes only when the tool's sources do):
+
+```json
+{"pushed_at": 1765900000,
+ "tools": {"bin2uf2": {"fingerprint": "607d…", "tagged-version": "0.1.1", "tagged-fingerprint": "607d…"}}}
+```
+
+- **Branch pushes** send `pushed_at` (`github.event.repository.pushed_at`) and, per tool, the current `fingerprint` plus the latest reachable tag and its fingerprint.
+- **Tool tag runs** send only the new tag's `tagged-version` and `tagged-fingerprint`.
+
+`store-snippets.yml` merges the file into `snippets/{owner}/{repo}/{branch}/tool-fingerprints.json` instead of storing it, picking the rules from the verified ref type: branch pushes replace fingerprints only if not older than the stored push, and replace a tag only with a strictly higher version; tag runs replace a tag with an equal (force-pushed) or higher version.
+
+`generate-index.yml` then publishes a [shields.io endpoint](https://shields.io/badges/endpoint-badge) badge per branch, listing the tools whose current fingerprint differs from their tagged one (or "up to date"):
+
+```
+https://img.shields.io/endpoint?url=https://arduino.github.io/core-ci-builds/badges/{owner}_{short_repo}_{branch}_tools.json
+```
+
+where `{short_repo}` drops an optional `ArduinoCore-` prefix, e.g. `arduino_zephyr_main_tools.json`.
+
+Branch names containing `/` are not supported.
 
 ## Setup
 

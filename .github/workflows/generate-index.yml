@@ -210,6 +210,14 @@ jobs:
           cp package_index/prod.json pages/prod.json
           cp package_index/prod.json.srcmap pages/prod.json.srcmap
 
+      # shields.io endpoint badges telling which tools need a release tag
+      # (see .github/scripts/generate-tool-badges.py). A failure here must
+      # not block publishing the indexes.
+      - name: Generate tool badges
+        continue-on-error: true
+        run: |
+          python3 .github/scripts/generate-tool-badges.py snippets pages/badges
+
       - name: Generate index.html
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
