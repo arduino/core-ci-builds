@@ -9,8 +9,8 @@
           "category": "Contributed",
           "url": "https://downloads.arduino.cc/cores/zephyr/ArduinoCore-zephyr_contrib-ef28e1dd.tar.zst",
           "archiveFileName": "ArduinoCore-zephyr_contrib-ef28e1dd.tar.zst",
-          "checksum": "SHA-256:3f6fd4750fe4d741d3b0675826839fbca9447bb646637b3ac3e32e8278ddd621",
-          "size": "18843865",
+          "checksum": "SHA-256:02ada229944bd88b45d749f86d663e61be1dd27fdbdf0749d456ceefbafb4dc7",
+          "size": "18848831",
           "help": {
             "online": "https://www.arduino.cc/en/Reference/HomePage"
           },
