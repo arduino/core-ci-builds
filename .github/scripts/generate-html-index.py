@@ -284,6 +284,7 @@ def tag_pill(version: str, releases: set) -> str:
 
 
 PUBLIC_ICON = "🌐"
+SUB_ROW_ICONS = {"platform": "📦", "tool": "🛠️"}
 ORIGIN_MARKS = {
     "local": '<span title="CI-generated artifact">🌱</span> ',
     "public": f'<span title="In public package index">{PUBLIC_ICON}</span> ',
@@ -465,7 +466,7 @@ def build_inner_html(index, key = None, url_prefix = "", commit_data: dict = {},
             <details class="sub-group">
                 <summary class="grid-row sub-summary-row">
                     <span></span>
-                    <span><span class="tree-branch">↳</span> {label} {badge}</span>
+                    <span><span class="tree-branch">{SUB_ROW_ICONS[kind]}</span> {label} {badge}</span>
                     <span>{version_cell(all_versions, rel_versions, owner, repo, commit_data, origins)}</span>
                     <span>{fmt_ts(all_versions[0][1])}</span>
                 </summary>"""
