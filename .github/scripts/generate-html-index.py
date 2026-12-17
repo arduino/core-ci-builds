@@ -131,6 +131,30 @@ def load_releases(owner: str, repo: str, branch: str) -> set:
     return set(tag_file.read_text().splitlines())
 
 
+def imported_tools(srcfiles: dict, branch: str) -> set:
+    """Return the tool keys whose snippet comes from another branch dir (main/) than `branch`."""
+    return {k for k, path in srcfiles.items()
+            if k[0] == "tools" and path and path.split("/")[3] != branch}
+
+
+IMPORT_ORIGINS = ("main", "staging")
+
+
+def origin_sets(srcfiles: dict, branch: str, public: set) -> dict:
+    """Split items by origin. 'public': in the public index. CI-only items are
+    'local' (built on this branch), or imported from elsewhere: 'main' (tools
+    copied from main's dir, see copy_main_tools) or 'staging' (tools copied
+    from a staging dir: no snippet path)."""
+    from_main = imported_tools(srcfiles, branch) - public
+    from_staging = {k for k, path in srcfiles.items() if k[0] == "tools" and not path and k not in public}
+    return {
+        "public": {k for k in srcfiles if k in public},
+        "main": from_main,
+        "staging": from_staging,
+        "local": {k for k in srcfiles if k not in public and k not in from_main | from_staging},
+    }
+
+
 def collect_ci_entries(public: set = set()) -> dict:
     """Collect current CI indexes; `public` holds the (kind, packager, name, version) of the public index."""
     last_timestamps, snippet_paths = load_timestamps()
@@ -155,9 +179,7 @@ def collect_ci_entries(public: set = set()) -> dict:
             "mtime": last_ts,
             "items": items,
             "srcfiles": srcfiles,
-            # Artifacts built from a snippet, split by presence in the public index
-            "local": {k for k, path in srcfiles.items() if path and k not in public},
-            "public": {k for k, path in srcfiles.items() if path and k in public},
+            **origin_sets(srcfiles, branch, public),
             "releases": load_releases(owner, repo, branch),
         }
     return data
@@ -239,6 +261,8 @@ def collect_prod_entry() -> dict:
         "mtime": None,
         "items": items,
         "srcfiles": srcfiles,
+        "main": set(),
+        "staging": set(),
         "local": set(),
         "public": set(srcfiles), # every item is in the public index
         "releases": set(),
@@ -263,6 +287,8 @@ PUBLIC_ICON = "🌐"
 ORIGIN_MARKS = {
     "local": '<span title="CI-generated artifact">🌱</span> ',
     "public": f'<span title="In public package index">{PUBLIC_ICON}</span> ',
+    "main": '<span title="Imported from main branch">📥</span> ',
+    "staging": '<span title="Imported from staging repo">📥</span> ',
 }
 
 
@@ -311,10 +337,11 @@ def commit_snippet(entry: dict) -> str:
 def version_origins(index: dict, members: list) -> dict:
     """Map versions of the (kind, packager, name) members to 'local' or 'public'.
 
-    A version is 'local' if any member providing it is a CI-only artifact.
+    A version is 'local' if any member providing it is a CI-only artifact,
+    'main' or 'staging' if any is a CI-only artifact imported from there.
     """
     origins = {}
-    for origin in "public", "local":
+    for origin in "public", "local", *IMPORT_ORIGINS:
         for *member, version in index[origin]:
             if tuple(member) in members:
                 origins[version] = origin
