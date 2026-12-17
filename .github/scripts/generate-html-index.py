@@ -88,13 +88,19 @@ def sort_by_version(l: list) -> list:
             return sorted(l, key=lambda x: (legacy_parse(x[0]), x[1]), reverse=True)
 
 
-def parse_srcmap_items(raw_srcmap: dict, timestamps: dict = {}, snippet_paths: dict = {}) -> tuple:
+def parse_srcmap_items(raw_srcmap: dict, timestamps: dict = {}, snippet_paths: dict = {},
+                       alias: tuple = ()) -> tuple:
     """Parse a srcmap dict into (items, plat_versions, last_ts, srcfiles).
 
     items is a defaultdict mapping (kind, packager, name) → [(version, ts), ...]
     srcfiles maps (kind, packager, name, version) → original snippets/... path (or "")
     timestamps maps transformed path → ISO8601 string; absent entries yield "".
     snippet_paths maps transformed path → original snippets/... path.
+    alias is an optional (prefix, replacement) pair: a srcmap path not found
+    under its own index name is looked up again with prefix replaced, e.g.
+    tools imported from main into a branch index are stored under the
+    branch's index name but known to snippet_paths under main's. Timestamps
+    are not aliased: main's activity does not count as the branch's.
     """
     items = collections.defaultdict(list)
     plat_versions = dict()
@@ -105,6 +111,8 @@ def parse_srcmap_items(raw_srcmap: dict, timestamps: dict = {}, snippet_paths: d
             packager, name, version = what.split(":", 2)
             ts = timestamps.get(srcfile, "")
             items[(kind, packager, name)].append((version, ts))
+            if alias and srcfile not in snippet_paths and srcfile.startswith(alias[0]):
+                srcfile = alias[1] + srcfile[len(alias[0]):]  # path only: keep the branch's own timestamps
             srcfiles[(kind, packager, name, version)] = snippet_paths.get(srcfile, "")
             last_ts = max(last_ts, ts)
             if kind == "platforms":
@@ -136,7 +144,9 @@ def collect_ci_entries(public: set = set()) -> dict:
         if not (OUTPUT_DIR / index_name).exists():
             continue  # no current index: branch is only available as archives
         raw_srcmap = load_srcmap(index_name)
-        items, plat_versions, last_ts, srcfiles = parse_srcmap_items(raw_srcmap, last_timestamps, snippet_paths)
+        alias = (f"{get_index_name(owner, repo, branch)}/", f"{get_index_name(owner, repo, 'main')}/")
+        items, plat_versions, last_ts, srcfiles = parse_srcmap_items(raw_srcmap, last_timestamps, snippet_paths,
+                                                                     alias if branch != "main" else ())
 
         data[(owner, repo, branch)] = {
             "file": index_name,
