@@ -1,0 +1,30 @@
+{
+  "pushed_at": 1797507222,
+  "tools": {
+    "bin2uf2": {
+      "fingerprint": "607d995390fefce9",
+      "tagged-fingerprint": "607d995390fefce9",
+      "tagged-version": "0.1.1"
+    },
+    "gen-rodata-ld": {
+      "fingerprint": "c9a4c560daf97d8a",
+      "tagged-fingerprint": "c9a4c560daf97d8a",
+      "tagged-version": "0.1.2"
+    },
+    "sync-zephyr-artifacts": {
+      "fingerprint": "e413d2433ca93ca5",
+      "tagged-fingerprint": "e413d2433ca93ca5",
+      "tagged-version": "0.2.5"
+    },
+    "zephyr-check-size": {
+      "fingerprint": "88d1d710e33b88a8",
+      "tagged-fingerprint": "88d1d710e33b88a8",
+      "tagged-version": "0.1.1"
+    },
+    "zephyr-sketch-tool": {
+      "fingerprint": "748e605d8a557ffe",
+      "tagged-fingerprint": "748e605d8a557ffe",
+      "tagged-version": "0.5.0"
+    }
+  }
+}
