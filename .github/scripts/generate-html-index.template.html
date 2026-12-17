@@ -58,6 +58,14 @@
 	.badge-public  { color: #41464b; background-color: #e2e3e5; border: 1px solid #d3d6d8; }
 	.badge-tag       { color: #1a7f37; background-color: #dafbe1; border: 1px solid #aceebb; }
 	.badge-more      { color: #6c757d; background-color: #f8f9fa; border: 1px solid #dee2e6; font-size: 0.8em; }
+	.badge-notpublic { color: #8a4b08; background-color: #ffe5d0; border: 1px solid #fecba1; }
+	.badge-deps-ok   { color: #084298; background-color: #cfe2ff; border: 1px solid #9ec5fe; }
+        .deps-btn { cursor: pointer; font-family: inherit; color: #41464b; background-color: #e9ecef; border: 1px solid #adb5bd; }
+        .deps-btn:hover { box-shadow: 0 0 0 2px rgba(13,110,253,.3); }
+        .deps-list { display: block; margin-top: 4px; }
+        .deps-list:empty { display: none; }
+        .dep-line { display: block; white-space: nowrap; margin: 2px 0; }
+        .dep-src { color: #6c757d; font-size: 0.9em; }
         .failed-item > .summary-row { color: #842029; }
         .public-item { display: none; }
         .public-item, .public-item > .sub-group > .grid-row { color: #808080; }
@@ -259,6 +267,201 @@
             delete btn.dataset.busy;
         }
 
+        // Tool dependency check: a platform snippet's toolsDependencies, matched
+        // against the tool rows of the same branch entry (data-tool/data-origin).
+        // A dependency with no tool row is in the public index: the index build
+        // fails on a platform depending on an unknown tool.
+        const DEP_MARKS = {
+            public:   ['🌐', 'In public package index'],
+            ci:       ['🌱', 'CI-only, built on this branch'],
+            imported: ['📥', 'Imported'],  // title completed with the source
+        };
+        const IMPORT_SOURCES = { main: 'main branch', staging: 'staging repo' };
+        // List order: CI-only, imported (by source), public last
+        const DEP_ORDER = { local: 0, main: 1, staging: 2 };
+
+        function toolOrigins(fileItem) {
+            const map = new Map();
+            fileItem.querySelectorAll('.tool-ref[data-tool]').forEach(el => map.set(el.dataset.tool, el.dataset.origin));
+            return map;
+        }
+
+        // Snippet link and remote check of the tool rows (CI-sourced tools: built
+        // here or imported from the main branch; staging and public tools have none)
+        function toolLinks(fileItem) {
+            const map = new Map();
+            fileItem.querySelectorAll('.tool-ref[data-tool] > a[href]').forEach(a => map.set(a.closest('.tool-ref').dataset.tool, a.closest('.tool-ref')));
+            return map;
+        }
+
+        // Fresh copy of a tool row's link + 🔎 check, without its results
+        function snippetLinkCopy(toolRef) {
+            const a = toolRef.querySelector(':scope > a[href]').cloneNode(true);
+            const check = toolRef.querySelector(':scope > .snippet-check')?.cloneNode(true);
+            if (!check) return [a];
+            delete check.dataset.artifacts;
+            check.querySelectorAll('.verify-result, .full-verify-result').forEach(el => el.replaceChildren());
+            check.querySelectorAll('button').forEach(b => delete b.dataset.busy);
+            check.querySelector('.full-verify-btn').style.display = 'none';
+            return [a, check];
+        }
+
+        function depStatus(origin) {
+            return origin === 'local' ? 'ci' : (origin === 'main' || origin === 'staging') ? 'imported' : 'public';
+        }
+
+        // Fetch a platform snippet once per wrapper; a failed fetch can be retried
+        function fetchDeps(wrapper) {
+            if (!wrapper._deps) {
+                wrapper._deps = fetch(wrapper.dataset.snippet)  // snippet names are immutable: let the browser cache them
+                    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+                    .then(snippet => (snippet.packages[0].platforms[0].toolsDependencies || []).map(d =>
+                        ({ key: `${d.packager}:${d.name}:${d.version}`, packager: d.packager, name: d.name, version: d.version })))
+                    .catch(e => { delete wrapper._deps; throw e; });
+            }
+            return wrapper._deps;
+        }
+
+        // Union of the tool dependencies of all platform snippets on a version row
+        // (grouped cores), deduplicated by packager:name:version
+        async function rowDeps(row) {
+            const wrappers = [...row.querySelectorAll('.snippet-check[data-kind="platform"]')];
+            const deps = new Map();
+            (await Promise.all(wrappers.map(fetchDeps))).flat().forEach(d => deps.set(d.key, d));
+            return [...deps.values()];
+        }
+
+        function depBadge(text, title, cls) {
+            const b = document.createElement('span');
+            b.className = `badge ${cls}`;
+            b.title = title;
+            b.textContent = text;
+            return b;
+        }
+
+        // Summary of a dependency list: all public (blue), or the count of each
+        // non-public status (orange)
+        function summarize(deps, origins) {
+            const count = { ci: 0, imported: 0 }, from = {};
+            deps.forEach(d => {
+                const origin = origins.get(d.key), st = depStatus(origin);
+                if (st in count) count[st]++;
+                if (st === 'imported') from[origin] = (from[origin] || 0) + 1;
+            });
+            if (!count.ci && !count.imported)
+                return { text: '🛠️: all 🌐', cls: 'badge-deps-ok', title: 'All required tools are public' };
+            const s = n => n === 1 ? '' : 's';
+            const text = [], title = [];
+            if (count.ci) {
+                text.push(`🌱 ${count.ci}`);
+                title.push(`${count.ci} CI-only tool${s(count.ci)}`);
+            }
+            if (count.imported) {
+                text.push(`📥 ${count.imported}`);
+                const sources = Object.entries(from).map(([o, n]) => `${n} from ${IMPORT_SOURCES[o]}`).join(', ');
+                title.push(`${count.imported} tool${s(count.imported)} imported: ${sources}`);
+            }
+            return { text: `🛠️: ${text.join(' ')}`, cls: 'badge-notpublic', title: title.join('; ') };
+        }
+        const DEPS_ERROR = { text: '🛠️: ?', cls: 'badge-more', title: 'Could not check tools' };
+
+        function summaryBadge(sum) {
+            return depBadge(sum.text, sum.title, sum.cls);
+        }
+
+        // Put a summary badge on the line of the version, before the commit
+        // details that follow it as separate lines
+        function placeSummary(cell, badge) {
+            const details = cell.querySelector(':scope > .commit-summary, :scope > .commit-stats-inline');
+            cell.insertBefore(badge, details);
+            cell.insertBefore(document.createTextNode(' '), badge);
+        }
+
+        // The version row button shows the summary of its own row
+        function applySummary(btn, sum) {
+            btn.className = `badge deps-btn ${sum.cls}`;
+            btn.textContent = sum.text;
+            btn.title = `${sum.title} (click to show the list)`;
+        }
+
+        async function toggleDeps(evt, btn) {
+            evt.preventDefault();
+            evt.stopPropagation();
+            const row = btn.closest('.detail-row');
+            const list = row.querySelector('.deps-list');
+            if (list.childElementCount) { list.replaceChildren(); return; }
+            if (btn.dataset.busy) return;
+            btn.dataset.busy = '1';
+            const original = btn.textContent;
+            btn.textContent = '⏳';
+            try {
+                const deps = await rowDeps(row);
+                const origins = toolOrigins(row.closest('.file-item'));
+                const links = toolLinks(row.closest('.file-item'));
+                applySummary(btn, summarize(deps, origins));
+                const rank = d => DEP_ORDER[origins.get(d.key)] ?? 3;
+                const label = d => `${d.packager}:${d.name}`;
+                deps.sort((a, b) => rank(a) - rank(b) || label(a).localeCompare(label(b)));
+                list.replaceChildren(...deps.map(d => {
+                    const origin = origins.get(d.key);
+                    const status = depStatus(origin);
+                    const [icon, title] = DEP_MARKS[status];
+                    const line = document.createElement('span');
+                    line.className = 'dep-line';
+                    line.append('🛠️ ');
+                    const badge = status === 'imported'
+                        ? depBadge(`${icon} ${d.version}`, `${title} from ${IMPORT_SOURCES[origin]}`, 'badge-notpublic')
+                        : depBadge(`${icon} ${d.version}`, title, status === 'public' ? 'badge-tag' : 'badge-notpublic');
+                    const toolRef = status !== 'public' && links.get(d.key);
+                    if (toolRef) {
+                        line.append(...snippetLinkCopy(toolRef), ' ', badge);
+                    } else {
+                        line.append(`${label(d)} `, badge);
+                    }
+                    if (status === 'imported') {
+                        const src = document.createElement('span');
+                        src.className = 'dep-src';
+                        src.textContent = `from ${IMPORT_SOURCES[origin]}`;
+                        line.append(src);
+                    }
+                    return line;
+                }));
+            } catch {
+                btn.textContent = original;
+                list.replaceChildren(summaryBadge(DEPS_ERROR));
+            }
+            delete btn.dataset.busy;
+        }
+
+        // At load, check the latest version of each platform sub-group of a branch
+        // entry: summary on its version row button and next to the sub-group's
+        // version, and the union of all of them next to the entry's version
+        async function checkItem(fileItem) {
+            const origins = toolOrigins(fileItem);
+            const all = new Map();
+            let checked = 0, failed = false;
+            await Promise.all([...fileItem.querySelectorAll(':scope > .sub-group')].map(async sub => {
+                const latest = sub.querySelector('.detail-row');
+                const btn = latest?.querySelector('.deps-btn');
+                if (!btn) return;
+                checked++;
+                const cell = sub.querySelector('.sub-summary-row').children[2];
+                try {
+                    const deps = await rowDeps(latest);
+                    deps.forEach(d => all.set(d.key, d));
+                    const sum = summarize(deps, origins);
+                    applySummary(btn, sum);
+                    placeSummary(cell, summaryBadge(sum));
+                } catch {
+                    failed = true;
+                    placeSummary(cell, summaryBadge(DEPS_ERROR));
+                }
+            }));
+            if (!checked) return;
+            const sum = failed ? DEPS_ERROR : summarize([...all.values()], origins);
+            placeSummary(fileItem.querySelector(':scope > .summary-row').children[2], summaryBadge(sum));
+        }
+
         function fmtBytes(n) {
             n = Number(n);
             if (n >= 1e6) return (n / 1e6).toFixed(1) + 'MB';
@@ -318,6 +521,9 @@
                     iconCell.innerHTML = activityIcon(ts);
                 }
             });
+
+            // Tool dependency summaries of the branch entries
+            document.querySelectorAll('.file-item:not(.public-item)').forEach(checkItem);
 
             // Auto-expand the sub-group when its parent entry opens, if it's the only one (platform or tool)
             document.querySelectorAll('.file-item').forEach(item => {

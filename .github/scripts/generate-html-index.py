@@ -480,6 +480,7 @@ def build_inner_html(index, key = None, url_prefix = "", commit_data: dict = {},
             for kind_, packager, name in present:
                 snippet_path = srcfiles.get((kind_, packager, name, v), "")
                 label = f"{packager}:{name}"
+                member = (kind_, packager, name, v)
                 if snippet_path and gh_repo:
                     href = f"https://github.com/{gh_repo}/raw/main/{snippet_path}"
                     raw_url = f"https://raw.githubusercontent.com/{gh_repo}/main/{snippet_path}"
@@ -501,13 +502,24 @@ def build_inner_html(index, key = None, url_prefix = "", commit_data: dict = {},
                 else:
                     names_parts.append(label)
                     names_pill = ""
+                if member[0] == "tools":
+                    # tool key and origin, read client-side by the dependency check
+                    origin = next((o for o in (*IMPORT_ORIGINS, "local") if member in index.get(o, ())), "public")
+                    key_attr = html.escape(f"{packager}:{name}:{v}", quote=True)
+                    names_parts[-1] = (f'<span class="tool-ref" data-tool="{key_attr}" data-origin="{origin}">'
+                                       f'{names_parts[-1]}</span>')
             names_str = ", ".join(names_parts)
+            # one tool list per platform version row, covering all its members' snippets
+            deps_ui = (' <button type="button" class="badge deps-btn" title="Show required tools" '
+                       'onclick="event.stopPropagation(); toggleDeps(event, this)">🛠️</button>'
+                       '<span class="deps-list"></span>') if kind == "platform" and gh_repo and any(
+                srcfiles.get((k, p, n, v)) for k, p, n in present) else ""
             entry = commit_data.get(f"{owner}/{repo}/{version_to_ref(v)}", {}) if rel_versions is not None else {}
             out += f"""
                 <div class="grid-row detail-row">
                     <span></span>
                     <span>{names_str}{names_pill}</span>
-                    <span>{fmt_version_link(v, origins.get(v, ""), rel_versions, owner, repo)}{commit_snippet(entry)}</span>
+                    <span>{fmt_version_link(v, origins.get(v, ""), rel_versions, owner, repo)}{deps_ui}{commit_snippet(entry)}</span>
                     <span>{fmt_ts(ts)}</span>
                 </div>"""
         out += "</details>\n"
