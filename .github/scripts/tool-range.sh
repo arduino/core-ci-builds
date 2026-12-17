@@ -41,18 +41,42 @@ copy_tools() {
   done
 }
 
-# copy_main_tools <branch_dir> <min_ver> <max_ver> <out_tools_dir>
+# copy_main_tools <branch_dir> <min_ver> <max_ver> <out_tools_dir> <platforms_dir> <prod_json>
 #
 # Feature branches are rebased on main and may depend on tools only main
-# published. Copies those from the sibling main/ dir of the same owner/repo,
+# published. Selects tools from the sibling main/ dir of the same owner/repo,
 # using the same range rule as copy_tools, evaluated on main's own version
-# dirs and tags. Call it before copy_tools for the branch itself, so the
-# branch's own tool wins on a same-name clash. No-op for main itself or when
-# there is no main dir.
+# dirs and tags, then imports only those that are actually needed: required
+# by the toolsDependencies of the platforms in <platforms_dir>, and not
+# already in the public index <prod_json> (used by meld.py as reference).
+# Tool snippets carry no packager: it is the owner of the snippet tree.
+# Call it before copy_tools for the branch itself, so the branch's own tool
+# wins on a same-name clash. No-op for main itself or when there is no main
+# dir.
 copy_main_tools() {
-  local branch_dir=$1 min_ver=$2 max_ver=$3 out_tools=$4
-  local main_dir
+  local branch_dir=$1 min_ver=$2 max_ver=$3 out_tools=$4 platforms=$5 prod=$6
+  local main_dir owner sel f key required public
   main_dir="$(dirname "${branch_dir%/}")/main/"
   [ "$(basename "${branch_dir%/}")" != "main" ] && [ -d "$main_dir" ] || return 0
-  copy_tools "$main_dir" "$min_ver" "$max_ver" "$out_tools"
+  owner=$(basename "$(dirname "$(dirname "${branch_dir%/}")")")
+
+  sel=$(mktemp -d)
+  copy_tools "$main_dir" "$min_ver" "$max_ver" "$sel"
+  required=$(cat "$platforms"/*.json 2>/dev/null | jq -r \
+    '.packages[]?.platforms[]?.toolsDependencies[]? | "\(.packager):\(.name):\(.version)"' || true)
+  public=$(jq -r '.packages[]? | .name as $p | .tools[]? | "\($p):\(.name):\(.version)"' \
+    "$prod" 2>/dev/null || true)
+  for f in "$sel"/*.json; do
+    [ -e "$f" ] || continue
+    key="${owner}:$(jq -r '.packages[0].tools[0] | "\(.name):\(.version)"' "$f")"
+    if ! grep -qxF "$key" <<< "$required"; then
+      echo "Skipping ${key} from main (not required)"
+    elif grep -qxF "$key" <<< "$public"; then
+      echo "Skipping ${key} from main (public)"
+    else
+      echo "Importing ${key} from main"
+      mv "$f" "${out_tools}/"
+    fi
+  done
+  rm -rf "$sel"
 }
