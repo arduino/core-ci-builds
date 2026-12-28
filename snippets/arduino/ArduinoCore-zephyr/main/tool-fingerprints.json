@@ -1,5 +1,5 @@
 {
-  "pushed_at": 1797959576,
+  "pushed_at": 1798476756,
   "tools": {
     "bin2uf2": {
       "fingerprint": "607d995390fefce9",
@@ -10,6 +10,9 @@
       "fingerprint": "c9a4c560daf97d8a",
       "tagged-fingerprint": "c9a4c560daf97d8a",
       "tagged-version": "0.1.2"
+    },
+    "mcuboot-serial": {
+      "fingerprint": "aa2b7febdbf8f740"
     },
     "sync-zephyr-artifacts": {
       "fingerprint": "e413d2433ca93ca5",
